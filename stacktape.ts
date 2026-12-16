@@ -1,22 +1,14 @@
-import {
-  CustomArtifactLambdaPackaging,
-  HttpApiGateway,
-  HttpApiIntegration,
-  LambdaFunction,
-  LocalScript,
-  defineConfig
-} from 'stacktape';
+import { BuildpackLambdaPackaging, HttpApiGateway, HttpApiIntegration, LambdaFunction, defineConfig } from 'stacktape';
 
 export default defineConfig(() => {
   const apiGateway = new HttpApiGateway({
     cors: {
-      enabled: true
-    }
+      enabled: true,
+    },
   });
   const api = new LambdaFunction({
-    packaging: new CustomArtifactLambdaPackaging({
-      packagePath: './target/lambda/rust-lambda-api/bootstrap.zip',
-      handler: 'bootstrap:handler'
+    packaging: new BuildpackLambdaPackaging({
+      entryfilePath: './src/main.rs',
     }),
     memory: 256,
     runtime: 'provided.al2023',
@@ -25,29 +17,17 @@ export default defineConfig(() => {
       new HttpApiIntegration({
         httpApiGatewayName: 'apiGateway',
         path: '/',
-        method: '*'
+        method: '*',
       }),
       new HttpApiIntegration({
         httpApiGatewayName: 'apiGateway',
         path: '/{proxy+}',
-        method: '*'
-      })
-    ]
-  });
-
-  const build = new LocalScript({
-    executeCommand: 'cargo lambda build --release --output-format zip'
+        method: '*',
+      }),
+    ],
   });
 
   return {
     resources: { apiGateway, api },
-    scripts: { build },
-    hooks: {
-      beforeDeploy: [
-        {
-          scriptName: 'build'
-        }
-      ]
-    }
   };
 });
